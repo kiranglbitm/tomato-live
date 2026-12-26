@@ -36,7 +36,8 @@ public class SupportController {
         "NO_RIDER_AVAILABLE", "We are still looking for a free rider nearby.",
         "PICKUP_DELAY", "The rider has not picked it up yet.",
         "DELIVERY_DELAY", "The trip to your address is taking longer than usual.",
-        "CANCELLED", "The order was cancelled.");
+        "CANCELLED", "The order was cancelled.",
+        "DELIVERED", "It has already been delivered.");
 
     private final JdbcClient db;
     private final RestClient llm;
@@ -124,6 +125,7 @@ public class SupportController {
             case "READY" -> !rider && stage >= 3 ? "NO_RIDER_AVAILABLE" : stage >= 10 ? "PICKUP_DELAY" : "ON_TIME";
             case "PICKED_UP" -> stage < 30 ? "ON_TIME" : "DELIVERY_DELAY";
             case "CANCELLED" -> "CANCELLED";
+            case "DELIVERED" -> "DELIVERED";
             default -> "ON_TIME";
         };
         return new Facts(status, paid, rider, stage, total, reason);
