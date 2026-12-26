@@ -30,7 +30,12 @@ public class OrderController {
 
     private final JdbcClient db;
     private final ObjectMapper json;
-    OrderController(JdbcClient db, ObjectMapper json) { this.db = db; this.json = json; }
+    private final DispatchService dispatch;
+    OrderController(JdbcClient db, ObjectMapper json, DispatchService dispatch) {
+        this.db = db;
+        this.json = json;
+        this.dispatch = dispatch;
+    }
 
     @PostMapping
     @PreAuthorize("hasRole('CUSTOMER')")
@@ -86,6 +91,8 @@ public class OrderController {
         int updated = db.sql("UPDATE orders SET status = ? WHERE id = ? AND status = ?")
             .params(next.name(), id, order.status().name()).update();
         if (updated == 0) throw new ApiException(HttpStatus.CONFLICT, "STALE_STATE", "Order changed, retry");
+        if (next == OrderStatus.DELIVERED || next == OrderStatus.CANCELLED) dispatch.release(id);
+        if (next == OrderStatus.READY) dispatch.enqueueAfterCommit(id);
         return find(id);
     }
 
