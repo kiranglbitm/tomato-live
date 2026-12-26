@@ -1,6 +1,10 @@
 server:
   port: ${PORT:8080}
 spring:
+  task:
+    scheduling:
+      pool:
+        size: 4
   data:
     redis:
       url: ${REDIS_URL:redis://localhost:6379}

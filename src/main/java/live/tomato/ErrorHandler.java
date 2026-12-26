@@ -16,7 +16,7 @@ public class ErrorHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<Object> api(ApiException e) {
-        return ResponseEntity.status(e.status).body(body(e.code, e.getMessage()));
+        return ResponseEntity.status(e.status).contentType(MediaType.APPLICATION_JSON).body(body(e.code, e.getMessage()));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
