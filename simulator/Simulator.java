@@ -12,11 +12,18 @@ import javax.crypto.spec.SecretKeySpec;
 
 /** Run: java simulator/Simulator.java <baseUrl>   (100 moving riders, 200 orders) */
 public class Simulator {
-    static final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    static final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(10)).build();
     static String base;
     static final Map<String, String> owner = new ConcurrentHashMap<>();
     static final AtomicInteger delivered = new AtomicInteger(), doubleAssigned = new AtomicInteger(),
-        overCapacity = new AtomicInteger(), errors = new AtomicInteger();
+        overCapacity = new AtomicInteger(), errors = new AtomicInteger(), netErrors = new AtomicInteger();
+    static final Map<String, AtomicInteger> seen = new ConcurrentHashMap<>();
+
+    static void netError(Exception e) {
+        netErrors.incrementAndGet();
+        String what = e.toString();
+        if (seen.size() < 10 && seen.putIfAbsent(what, new AtomicInteger()) == null) System.out.println("network error: " + what);
+    }
 
     record Actor(String id, String token) {}
 
@@ -28,7 +35,8 @@ public class Simulator {
         if (token != null) req.header("Authorization", "Bearer " + token);
         for (int i = 0; i < headers.length; i += 2) req.header(headers[i], headers[i + 1]);
         var res = http.send(req.build(), BodyHandlers.ofString());
-        if (res.statusCode() >= 500) errors.incrementAndGet();
+        if (res.statusCode() >= 500 && errors.incrementAndGet() <= 5)
+            System.out.println(res.statusCode() + " " + method + " " + path + " " + res.body());
         return res;
     }
 
@@ -70,7 +78,7 @@ public class Simulator {
             gate.acquire();
             pool.submit(() -> {
                 try { place(rest, cust, lat, lng); }
-                catch (Exception e) { errors.incrementAndGet(); }
+                catch (Exception e) { netError(e); }
                 finally { gate.release(); }
             });
         }
@@ -81,7 +89,7 @@ public class Simulator {
         }
         running.set(false);
         System.out.println("delivered=" + delivered + " doubleAssigned=" + doubleAssigned
-            + " overCapacity=" + overCapacity + " serverErrors=" + errors);
+            + " overCapacity=" + overCapacity + " serverErrors=" + errors + " networkErrors=" + netErrors);
         System.exit(doubleAssigned.get() + overCapacity.get() == 0 ? 0 : 1);
     }
 
@@ -129,7 +137,8 @@ public class Simulator {
                 }
                 Thread.sleep(2000);
             } catch (Exception e) {
-                errors.incrementAndGet();
+                netError(e);
+                try { Thread.sleep(2000); } catch (InterruptedException x) { return; }
             }
         }
     }
@@ -143,7 +152,7 @@ public class Simulator {
             var res = call("POST", "/api/orders/" + order + "/status", me.token(), "{\"status\":\"DELIVERED\"}");
             if (res.statusCode() == 200) delivered.incrementAndGet();
         } catch (Exception e) {
-            errors.incrementAndGet();
+            netError(e);
         }
     }
 }

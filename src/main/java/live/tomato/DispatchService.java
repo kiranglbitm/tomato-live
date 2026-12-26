@@ -80,7 +80,7 @@ public class DispatchService {
         db.sql("""
                 SELECT o.id FROM orders o WHERE o.status = 'READY' AND o.rider_id IS NULL
                 AND NOT EXISTS (SELECT 1 FROM offers f WHERE f.order_id = o.id AND f.status = 'PENDING')
-                ORDER BY o.created_at LIMIT 100""")
+                ORDER BY random() LIMIT 100""")
             .query(UUID.class).list().forEach(this::enqueue);
     }
 
