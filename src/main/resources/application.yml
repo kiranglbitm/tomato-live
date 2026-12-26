@@ -21,3 +21,9 @@ eval:
   enabled: ${EVAL_ENABLED:false}
 webhook:
   secret: ${WEBHOOK_SECRET}
+llm:
+  base-url: ${LLM_BASE_URL:https://api.groq.com/openai/v1}
+  api-key: ${LLM_API_KEY:}
+  model: ${LLM_MODEL:openai/gpt-oss-120b}
+admin:
+  password: ${ADMIN_PASSWORD:}
