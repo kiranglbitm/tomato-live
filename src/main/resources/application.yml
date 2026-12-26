@@ -12,3 +12,5 @@ jwt:
   secret: ${JWT_SECRET}
 eval:
   enabled: ${EVAL_ENABLED:false}
+webhook:
+  secret: ${WEBHOOK_SECRET}
